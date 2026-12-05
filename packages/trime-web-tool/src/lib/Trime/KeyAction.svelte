@@ -11,6 +11,7 @@
 
     export var value: TriggerValue = "";
     export var extraNames: string[] = [];
+    export var emptyLabel: string = "（空 / 換行）";
 
     const CUSTOM = "__custom__";
     const LETTERS = "abcdefghijklmnopqrstuvwxyz".split("");
@@ -94,7 +95,7 @@
         on:change={onSelect}
         class="variant-ringed h-10 w-full rounded-none bg-transparent px-2 hover:variant-ghost"
     >
-        <option value="">（空 / 換行）</option>
+        <option value="">{emptyLabel}</option>
         <option value={CUSTOM}>自訂…</option>
         {#if typeof value === "string" && value && !known.has(value)}
             <option value={value}>{value}</option>

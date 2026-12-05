@@ -16,21 +16,6 @@
         if (emptyKb) toastWarn(toastStore, "鍵盤 ID 不能為空");
         else if (dupKb) toastWarn(toastStore, `鍵盤 ID「${keyboard.schemaId}」與另一張重複，切換鍵盤會對不上`);
     };
-
-    $: openLang = keyboard.reset_ascii_mode ? (keyboard.ascii_mode === 1 ? "en" : "zh") : "last";
-
-    const setOpenLang = (v: string) => {
-        if (v === "en") {
-            keyboard.ascii_mode = 1;
-            keyboard.reset_ascii_mode = true;
-        } else if (v === "last") {
-            keyboard.reset_ascii_mode = false;
-        } else {
-            keyboard.ascii_mode = 0;
-            keyboard.reset_ascii_mode = true;
-        }
-        bumpPreview();
-    };
 </script>
 
 <div class="variant-soft flex w-full flex-col gap-2 rounded-md p-2">
@@ -65,19 +50,38 @@
         </div>
     </div>
 
-    <div class="flex w-full items-center gap-2">
+    <label class="flex w-full items-center gap-2">
         <Icon icon="mdi:ideogram-cjk" class="h-10 w-10 shrink-0 p-2" />
-        <span class="min-w-0 grow">一打開鍵盤</span>
+        <span class="min-w-0 grow">首次載入</span>
         <select
-            value={openLang}
-            on:change={(e) => setOpenLang((e.currentTarget as HTMLSelectElement).value)}
+            aria-label="首次載入"
+            value={keyboard.ascii_mode === 1 ? 1 : 0}
+            on:change={(e) => {
+                keyboard.ascii_mode = Number(e.currentTarget.value);
+                bumpPreview();
+            }}
             class="variant-ringed h-8 w-[55%] shrink-0 rounded-md px-2"
         >
-            <option value="zh">每次都先打中文</option>
-            <option value="en">每次都先打英文</option>
-            <option value="last">打上一次的語言</option>
+            <option value={0}>中文</option>
+            <option value={1}>英文</option>
         </select>
-    </div>
+    </label>
+    <label class="flex w-full items-center gap-2">
+        <Icon icon="mdi:keyboard-return" class="h-10 w-10 shrink-0 p-2" />
+        <span class="min-w-0 grow">再次進入</span>
+        <select
+            aria-label="再次進入"
+            value={keyboard.reset_ascii_mode ? "reset" : "remember"}
+            on:change={(e) => {
+                keyboard.reset_ascii_mode = e.currentTarget.value === "reset";
+                bumpPreview();
+            }}
+            class="variant-ringed h-8 w-[55%] shrink-0 rounded-md px-2"
+        >
+            <option value="remember">記住上次語言</option>
+            <option value="reset">使用首次載入的語言</option>
+        </select>
+    </label>
     <div class="flex w-full items-center gap-2">
         <Icon icon="mdi:lock-outline" class="h-10 w-10 shrink-0 p-2" />
         <span class="min-w-0 grow">換 App 時</span>

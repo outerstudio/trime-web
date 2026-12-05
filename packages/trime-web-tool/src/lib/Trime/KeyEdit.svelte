@@ -9,12 +9,14 @@
         TRIGGER_LABELS,
         SECONDARY_TRIGGER_SLOTS,
         type TriggerSlot,
+        type TriggerValue,
         KEY_COLOR_FIELDS,
     } from "trime-web-core";
     import type { Keyboard } from "trime-web-core";
     import { PresetKey } from "trime-web-core";
     import { ColorValue } from "trime-web-core";
     import KeyAction from "./KeyAction.svelte";
+    import { SPECIAL_KEYBOARD_IDS } from "./utils/keyboardIds";
     import ColorSelector from "./ColorSelector.svelte";
     import { bumpPreview, previewAsciiMode, persistHideKeySymbols } from "./utils/revision";
     import { hideKeySymbol } from "trime-web-core";
@@ -83,6 +85,15 @@
     $: faceLabel = trimeKeyLabel(key, presetKeys, enterLabel, "明月拼音", labelCtx, keyboard.label_transform);
     $: void $previewAsciiMode;
     $: clickPreset = typeof key.click === "string" && key.click ? findPreset(key.click, presetKeys) : null;
+    $: clickSwitch = keyboardSwitch(key.click, presetKeys);
+    $: asciiSwitch = keyboardSwitch(key.ascii, presetKeys);
+    $: switchTargets = new Map([
+        ...(keyboards.length ? keyboards : [keyboard])
+            .filter((board) => board.schemaId)
+            .map((board) => [board.schemaId, board.name || board.schemaId] as const),
+        ...SPECIAL_KEYBOARD_IDS.map(({ id, label }) => [id, label] as const),
+        [".last_lock", "返回上次鎖定的鍵盤"],
+    ]);
     $: dualHints = dualStateEditable ? builtinStateFieldHints(dualBase) : (["", ""] as [string, string]);
     $: dualDefaults = dualStateEditable ? builtinDefaultStates(dualBase) : (["", ""] as [string, string]);
     $: dualState0 =
@@ -100,6 +111,41 @@
         !!key.click &&
         !!findPreset(key.click, presetKeys);
     $: labelSyncedToPreset = !!(clickPreset && key.label && clickPreset.label === key.label);
+
+    function keyboardSwitch(trigger: TriggerValue, presets: PresetKey[]): PresetKey | null {
+        const action = typeof trigger === "string"
+            ? findPreset(trigger.replace(/^\{([\s\S]*)\}$/, "$1"), presets)
+            : trigger;
+        if (!action || action.commit || action.text) return null;
+        return action.send === "Eisu_toggle" || action.send === "EISU" ? action : null;
+    }
+
+    function setSwitchTarget(slot: "click" | "ascii", source: PresetKey, target: string) {
+        if (!target) {
+            if (slot === "ascii") key.ascii = "";
+        } else if (source.id && target === source.select) {
+            key.setTrigger(slot, source.id);
+        } else {
+            const action = source.clone();
+            action.select = target;
+            const definition = JSON.stringify(action.toObject());
+            const existing = presetKeys.find(
+                (preset) => preset.id && JSON.stringify(preset.toObject()) === definition,
+            );
+            if (existing) {
+                key.setTrigger(slot, existing.id);
+            } else {
+                const baseId = `切換鍵盤／${target}`;
+                let id = baseId;
+                for (let suffix = 2; findPreset(id, presetKeys); suffix++) id = `${baseId}／${suffix}`;
+                action.id = id;
+                presetKeys = [...presetKeys, action];
+                key.setTrigger(slot, id);
+            }
+        }
+        key = key;
+        bumpPreview();
+    }
 
     const setKeyTextSize = (raw: string) => {
         var n = Number(raw);
@@ -309,6 +355,30 @@
     };
 </script>
 
+{#snippet switchTarget(slot: "click" | "ascii", action: PresetKey, inherit: boolean)}
+    <label class="flex min-w-0 items-center gap-2 px-2 py-1 text-sm">
+        <span class="w-24 shrink-0">切換到</span>
+        <select
+            aria-label={`${TRIGGER_LABELS[slot]}切換目標`}
+            value={inherit ? "" : action.select}
+            on:change={(event) => setSwitchTarget(slot, action, event.currentTarget.value)}
+            class="variant-ringed h-8 min-w-0 grow rounded-md px-2"
+        >
+            {#if slot === "ascii" && (inherit || action.select)}
+                <option value="">沿用中文單按</option>
+            {:else if !action.select}
+                <option value="" disabled>尚未指定鍵盤</option>
+            {/if}
+            {#if !inherit && action.select && !switchTargets.has(action.select)}
+                <option value={action.select}>{action.select}</option>
+            {/if}
+            {#each switchTargets as [id, label] (id)}
+                <option value={id}>{label === id ? id : `${label}（${id}）`}</option>
+            {/each}
+        </select>
+    </label>
+{/snippet}
+
 <div class="flex flex-col gap-2 p-2">
     <div class="variant-ringed flex flex-col rounded-md p-[0.5px]">
         {#if dualStateEditable}
@@ -373,15 +443,23 @@
         <!-- 中文／西文單按並列主區（ascii 會改鍵面，不收進「其他觸發槽」） -->
         <div class="flex w-full">
             <span class="variant-ringed flex h-10 w-28 shrink-0 items-center px-2 text-sm">中文單按</span>
-            <KeyAction bind:value={keyAny.click} {extraNames} />
+            <KeyAction bind:value={key.click} {extraNames} />
         </div>
+        {#if clickSwitch}
+            {@render switchTarget("click", clickSwitch, false)}
+        {/if}
         <div class="flex w-full">
             <span
                 class="variant-ringed flex h-10 w-28 shrink-0 items-center px-2 text-sm"
                 title="同文 ascii 槽；西文顯示時鍵面改用此動作，空則沿用中文單按"
             >西文單按</span>
-            <KeyAction bind:value={keyAny.ascii} {extraNames} />
+            <KeyAction bind:value={key.ascii} {extraNames} emptyLabel="沿用中文單按" />
         </div>
+        {#if asciiSwitch}
+            {@render switchTarget("ascii", asciiSwitch, false)}
+        {:else if key.ascii === "" && clickSwitch}
+            {@render switchTarget("ascii", clickSwitch, true)}
+        {/if}
         <div class="flex w-full min-w-0">
             <input
                 title="角標"
