@@ -21,7 +21,9 @@
 
 ### 導入與導出
 
-- 導入時按段落合併: `style`、`preedit`、`window`、`tool_bar`、`fallback_colors`、`preset_color_schemes`、`preset_keys`、`preset_keyboards`
+- 選檔、貼上或從 Gallery 開啟時，會先顯示匯入預覽。選「開啟為新主題」會用 YAML 取代目前編輯稿。選「合併到目前主題」會按段落合併，預覽會先列出即將覆蓋的同 ID 鍵盤、配色和主題鍵。
+- 選檔或貼上 YAML 時，也可合併主題簡介（`description`）。合併時預設保留目前的目標同文版本。若 YAML 的 `supported_trime_version` 標示了不同的支援版本，會詢問要保留目前版本、切換版本，或取消合併。
+- 完成後可在「導出／導入」查看上次匯入的警告，或點「復原上次匯入」。復原會還原匯入前的編輯稿，若匯入後已有變更，會先詢問是否一併捨棄。重新載入或關閉頁面後會清除匯入結果與復原紀錄。
 - 同檔案内的 `__include`、`import_preset`、`__patch` 會嘗試展開；指向外部檔的 `__include` 會略過並提示
 - 導出完整主題爲 `xxx.trime.yaml`。鍵盤切換順序寫入 `style.keyboards`（與右側鍵盤縮圖順序相同，不可在文字框裡手改）
 - 「導出樣式」導出的不是配色、也不是某一張鍵盤佈局，而是 YAML 頂層的 **`style:`** 段：整份主題共用的版面參數（候選列高度／字號／間距、鍵面預設字號、鍵盤預設高度與邊距、字體檔名、Enter 動態標籤、`keyboards` 切換順序等）。左側「主題」裡多數項目都寫進這裡。預編輯／候選窗口／工具欄在編輯器裡也歸主題設定，但導出時是**另三段**（`preedit`／`window`／`tool_bar`），所以有獨立的「複製預編輯區」等按鈕；「導出樣式」本身不含這三段，也不含 `preset_color_schemes`／`preset_keyboards`
