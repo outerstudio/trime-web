@@ -5,8 +5,6 @@
     import { get } from "svelte/store";
     import {
         Theme,
-        mergeTheme,
-        parseThemeYaml,
         sectionToYaml,
         themeToExportYaml,
         TRIGGER_SLOTS,
@@ -15,13 +13,15 @@
     } from "trime-web-core";
     import { exportFile } from "./utils/common";
     import { getDateTimeString } from "./utils/format";
-    import { saveTheme, THEME_STORAGE_KEY, syncPersistHideStore } from "./utils/recovery";
+    import { saveTheme, THEME_STORAGE_KEY } from "./utils/recovery";
     import { toastError, toastWarn } from "$lib/utils/error";
     import { persistHideKeySymbols, bumpPreview } from "./utils/revision";
-    import { pasteThemeFromClipboard, commitMergedTheme } from "./utils/themePaste";
     import ExportPreviewCollage from "./ExportPreviewCollage.svelte";
 
     export var theme: Theme;
+    export var yamlMergeBusy: boolean;
+    export var onImportYamlFile: (file: File) => Promise<void>;
+    export var onPasteYaml: () => Promise<void>;
 
     const dispatch = createEventDispatcher();
     const toastStore = getToastStore();
@@ -29,7 +29,6 @@
     var copied: string = "";
     var collage: { captureAndDownload: () => Promise<void> } | undefined;
     var previewBusy = false;
-    var pasteBusy = false;
     const markCopied = (name: string) => {
         copied = name;
         setTimeout(() => (copied = ""), timeoutDelay);
@@ -122,60 +121,12 @@
     };
 
     var importFileInput: HTMLInputElement;
-    const importYaml = (data: string) => {
-        try {
-            var { obj, warnings } = parseThemeYaml(data);
-            commitMergedTheme(theme, mergeTheme(theme, obj));
-            theme = theme;
-            syncPersistHideStore(theme);
-            bumpPreview();
-            if (warnings.length) {
-                toastError(toastStore, warnings.join("\n"));
-            }
-        } catch (err) {
-            toastError(toastStore, `解析 YAML 失敗: ${(err as Error).message}`);
-        } finally {
-            dispatch("done");
-        }
-    };
-    const onImportYaml = (event: Event & { currentTarget: EventTarget & HTMLInputElement }) => {
-        var input = event.currentTarget;
-        if (input.files && input.files.length > 0) {
-            for (let file of input.files) {
-                let reader = new FileReader();
-                reader.onload = () => importYaml(reader.result as string);
-                reader.readAsText(file);
-            }
-        }
-    };
-    const pasteYaml = async () => {
-        if (pasteBusy) return;
-        pasteBusy = true;
-        try {
-            var result = await pasteThemeFromClipboard(theme, { confirm: true });
-            if (!result.ok) {
-                if (result.reason !== "cancel" && result.message) {
-                    toastError(toastStore, result.message);
-                }
-                return;
-            }
-            commitMergedTheme(theme, result.theme);
-            theme = theme;
-            syncPersistHideStore(theme);
-            bumpPreview();
-            if (result.warnings.length) {
-                toastError(toastStore, result.warnings.join("\n"));
-            }
-            toastStore.trigger({
-                message: `已粘貼並合併：${result.label}`,
-                timeout: 2500,
-                hoverable: true,
-                background: "variant-filled-success",
-            });
-        } finally {
-            pasteBusy = false;
-            dispatch("done");
-        }
+    const onImportYaml = (event: Event & { currentTarget: HTMLInputElement }) => {
+        const input = event.currentTarget;
+        const file = input.files?.[0];
+        if (!file) return;
+        input.value = "";
+        void onImportYamlFile(file);
     };
 
     const classNames =
@@ -183,23 +134,22 @@
 </script>
 
 <ExportPreviewCollage bind:this={collage} {theme} />
+<input type="file" bind:this={importFileInput} accept=".yaml,.yml" on:change={onImportYaml} hidden />
 <div class="grid grid-cols-2 gap-2">
     <IconButton
         title="導入 .trime.yaml"
         icon="mdi:import"
+        disabled={yamlMergeBusy}
         on:click={() => importFileInput.click()}
         class={classNames}
     >
         導入主題
-        <div class="h-0 w-0 overflow-hidden">
-            <input type="file" bind:this={importFileInput} accept=".yaml,.yml" on:change={onImportYaml} />
-        </div>
     </IconButton>
     <IconButton
         title="從剪貼簿粘貼完整主題或局部片段。亦可在非輸入框處按 Ctrl+V / ⌘V"
         icon="mdi:content-paste"
-        disabled={pasteBusy}
-        on:click={pasteYaml}
+        disabled={yamlMergeBusy}
+        on:click={onPasteYaml}
         class={classNames}
     >
         粘貼(主題、樣式...)
