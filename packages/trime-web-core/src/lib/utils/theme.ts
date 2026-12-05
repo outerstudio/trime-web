@@ -352,7 +352,7 @@ export function mergeTheme(base: Theme, incoming: any): Theme {
     if (!incoming || typeof incoming !== "object") return next;
     if (incoming.supported_trime_version === "3.3.11" || incoming.supported_trime_version === "3.3.12") {
         next.targetTrimeVersion = incoming.supported_trime_version;
-    } else if (incoming.preset_keyboards) next.targetTrimeVersion = "3.3.11";
+    }
     var hasFull =
         incoming.preset_color_schemes ||
         incoming.preset_keyboards ||

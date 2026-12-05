@@ -68,6 +68,17 @@ try {
     const newer = api.themeFromObject(raw);
     newer.targetTrimeVersion = "3.3.12";
     assert.equal(api.mergeTheme(newer, { style: { key_text_size: 20 } }).targetTrimeVersion, "3.3.12");
+    const keyboardSection = { preset_keyboards: raw.preset_keyboards };
+    assert.equal(api.themeFromObject(keyboardSection).targetTrimeVersion, "3.3.11");
+    assert.equal(api.mergeTheme(newer, keyboardSection).targetTrimeVersion, "3.3.12");
+    assert.equal(
+        api.mergeTheme(newer, { ...keyboardSection, supported_trime_version: "unknown" }).targetTrimeVersion,
+        "3.3.12",
+    );
+    assert.equal(
+        api.mergeTheme(newer, { ...keyboardSection, supported_trime_version: "3.3.11" }).targetTrimeVersion,
+        "3.3.11",
+    );
     // Per-key restore metadata must never opt the entire theme into bulk hide.
     const symbols = api.themeFromObject({
         style: { keyboard_height: 100 },

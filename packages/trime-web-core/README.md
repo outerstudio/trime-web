@@ -57,6 +57,8 @@ const plain = themeToObject(theme, { includeBuiltinPresets: true });
 
 `targetTrimeVersion` is serialized as the top-level `supported_trime_version` metadata field (3.3.11 or 3.3.12). Missing metadata defaults to 3.3.11; send values do not override it. Phone and section exports convert known toggle sends to `Mode_switch` (3.3.11) or `SWITCH_CHARSET` (3.3.12), including referenced builtins. Raw `themeToObject` / `themeToYaml` preserve editable data unless passed an explicit `targetTrimeVersion` option. This covers toggle sends and icon sizing, not all 3.3.12 runtime behavior. The version field roundtrips through YAML and Gallery.
 
+`mergeTheme` keeps the base theme's target version when the incoming YAML omits `supported_trime_version` or supplies an unrecognized value. Recognized version metadata sets the target on the merged theme.
+
 ## Preview (Svelte)
 
 ```svelte
