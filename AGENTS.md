@@ -551,7 +551,13 @@ preset_keys:
 
 **常見：長按／點擊填純量 `^`，中文模式卻上屏 `……`。** 官方預設 punctuator（`half_shape`／`full_shape`）多為 `'^': { commit: …… }`；中文 `ascii_mode: 0` 下會改寫。同類還有 `_`→`——`、`,`→`，` 等。主題側要固定半形字元應用 named preset 的 **`commit: "^"`**（直上屏，不經 punctuator），不要只寫 scalar `click`／`long_click: "^"`。改映射則 patch schema，不是改 theme。
 
-**佈局名稱 ≠ 西文**：`us_intl`／「美式國際」只是 `preset_keyboards` 的 map key／鍵位；是否打中文仍看該鍵盤的 `ascii_mode`。純英文鍵盤應 `ascii_mode: 1`，並建議 `reset_ascii_mode: true`。本站編輯器對應「一打開鍵盤 → 每次都先打英文」。v3.3.11 官方 `trime.yaml` 的 `us_intl` 已是 `ascii_mode: 1`。
+**佈局名稱 ≠ 西文**：`us_intl`／「美式國際」只是 `preset_keyboards` 的 map key／鍵位；是否打中文仍看該鍵盤的 `ascii_mode`。純英文鍵盤應 `ascii_mode: 1`，並建議 `reset_ascii_mode: true`。本站編輯器對應「首次載入」選「英文」，「再次進入」選「使用首次載入的語言」。v3.3.11 官方 `trime.yaml` 的 `us_intl` 已是 `ascii_mode: 1`。
+
+### 依中英模式進入全形／半形符號鍵盤
+
+v3.3.11／`e4e67cdb`、v3.3.12／`e09ac711` 的 `KeyboardWindow` 初次載入以 `.default` 選鍵盤，先比對目前 schema id。例：朙月拼音有同名 `luna_pinyin` 鍵盤時，應在該鍵盤設定 `ascii_mode: 1` 才能讓初次載入預設英文。保留主鍵盤 `reset_ascii_mode: false` 時，離開記下該鍵盤當時的模式，返回時恢復。
+
+兩版的 `attachKeyboard` 都使用目的鍵盤的 `ascii_mode`（`reset_ascii_mode: true`）或該鍵盤自己的 `lastAsciiMode`（`false`，初次由 `ascii_mode` 初始化），因此把共用符號頁的 `reset_ascii_mode` 改為 `false` 只會讓該頁記憶模式。若符號頁用 `click` 定義中文標點、`ascii` 定義英文標點，入口可寫 `{ click: Keyboard_symbols, ascii: Keyboard_symbols_ascii }`。兩個 named preset 都用 `send: Eisu_toggle`，分別指定 `select: symbols` 與 `select: symbols_ascii`。兩頁各自設 `reset_ascii_mode: true`，前者設 `ascii_mode: 0`，後者設 `ascii_mode: 1`，並可使用同一套鍵位。兩版的 `import_preset` 會改用被引用的整個鍵盤設定，因此不能用它覆寫其中一頁的 `ascii_mode`。返回動作可用 `select: .last_lock` 回到設有 `lock: true` 的字母鍵盤，搭配該鍵盤的模式記憶。依據為兩版的 `KeyboardWindow.kt` 與 `Key.kt`。
 
 ## shift_lock 與 Caps（軟鍵盤）
 
