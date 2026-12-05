@@ -31,10 +31,10 @@ GitHub Pages 為單一 artifact、path-prefix 組裝：清單見根目錄 [`page
 - 預設讀 [`packages/trime-web-gallery/catalog/`](./packages/trime-web-gallery/catalog/)（本機假資料）
 - 接 themes repo：設 `GALLERY_CATALOG_ROOT` 指向同結構目錄（`themes/` + 可選 `catalog.json`）即可，不必改頁面
 - 寫出 `static/themes/<id>.trime.yaml` 與 `src/lib/generated/catalog.json`（內嵌 yaml 供 prerender）
-- 列表 metadata：`name`／`author`／可選頂層 **`description`**（Gallery 專用；同文 Theme.decode 不讀此欄）。可選 `catalog.json` 可覆寫 id／title／author／description；檔名 `foo.trime.yaml` → id `foo`
+- 列表 metadata：`name`／`author`／可選頂層 **`description`**（本站分享用；同文 v3.3.11／`e4e67cdb` 與 v3.3.12／`e09ac711` 的 `data/theme/Theme.kt` 均未在 `Theme.decode` 讀取 `description` 或 `supported_trime_version`）。可選 `catalog.json` 可覆寫 id／title／author／description；檔名 `foo.trime.yaml` → id `foo`
 - 編輯器 `Theme` 亦建模 `description`，導入／導出／合併會 roundtrip；空字串導出時省略該欄
 
-「在編輯器開啟」：Gallery 把 YAML 寫入 `sessionStorage` key `trimeGalleryOpenTheme`，再導向 `/tool/?from=gallery`；編輯器讀取後清 key，必要時 confirm 覆蓋 recovery。
+「在編輯器開啟」：Gallery 把 YAML 寫入 `sessionStorage` key `trimeGalleryOpenTheme`，再導向 `/tool/?from=gallery`。編輯器讀取後清除該 key，進入共用匯入預覽，預選「開啟為新主題」。使用者可改選合併或取消。
 
 ## Git commits：依性質分開
 
@@ -209,7 +209,7 @@ preset_keys:
 # keys: [{ click: Mode_switch／ic·translate／ic·translate }]
 ```
 
-兩個 states 可以是同一圖示：這只讓圖示外觀不變，不會阻止 mode 切換。不要以「圖示沒變」單獨判定切換失敗，應測實際字母輸出／組字。本站在主題設定提供「目標同文版本」，統一圖示字號與導出。內建動作資料保留 v3.3.11 基底；導出（整份與分段）會按目標版本轉換具有非空 `toggle` 且 send 為這兩種已知值的 preset，包含引用的內建動作與生成的 inline preset，不修改原模型、ID、states 或文字宏。`themeToObject`／`themeToYaml` 預設保留原資料供 recovery；顯式 `targetTrimeVersion` 選項可要求轉換；`themeToExportYaml`／`sectionToYaml` 預設使用 `theme.targetTrimeVersion`。匯入以頂層 `supported_trime_version` 為準（`"3.3.11"`／`"3.3.12"`），未標示時一律預設 3.3.11，不再依 send 猜測。導出整份與分段均寫此欄；它是本站／Gallery 的相容性 metadata，不是官方 Trime 行為欄位。Gallery ingest 同欄，列表／詳情顯示「支援同文」版號，預覽採用相同版本。recovery 與儲存槽另保存選擇以相容既有進度。UI 列出與目標版本衝突的自訂動作，提供修正。不可再無條件把 `SWITCH_CHARSET` 報成無效。直接依據為上述 commit 的 `KeyCode.kt`、`GenKeyMapping.kt`、`CommonKeyboardActionListener.kt` 與官方 `trime.yaml`。
+兩個 states 可以是同一圖示：這只讓圖示外觀不變，不會阻止 mode 切換。不要以「圖示沒變」單獨判定切換失敗，應測實際字母輸出／組字。本站在主題設定提供「目標同文版本」，統一圖示字號與導出。內建動作資料保留 v3.3.11 基底；導出（整份與分段）會按目標版本轉換具有非空 `toggle` 且 send 為這兩種已知值的 preset，包含引用的內建動作與生成的 inline preset，不修改原模型、ID、states 或文字宏。`themeToObject`／`themeToYaml` 預設保留原資料供 recovery；顯式 `targetTrimeVersion` 選項可要求轉換；`themeToExportYaml`／`sectionToYaml` 預設使用 `theme.targetTrimeVersion`。完整載入以頂層 `supported_trime_version` 為準（`"3.3.11"`／`"3.3.12"`），未標示或值不明時預設 3.3.11。合併時若缺少可辨識的版本，保留目前主題的目標版本。編輯器選檔或貼上時看到不同的有效版號，會讓使用者選擇保留、切換或取消合併。導出整份與分段均寫此欄；它是本站／Gallery 的相容性 metadata，不是官方 Trime 行為欄位。Gallery ingest 同欄，列表／詳情顯示「支援同文」版號，預覽採用相同版本。recovery 與儲存槽另保存選擇以相容既有進度。UI 列出與目標版本衝突的自訂動作，提供修正。不可再無條件把 `SWITCH_CHARSET` 報成無效。直接依據為上述 commit 的 `KeyCode.kt`、`GenKeyMapping.kt`、`CommonKeyboardActionListener.kt` 與官方 `trime.yaml`。
 
 ### 裸 `Eisu_toggle` 沒有 select → 長按／點擊像沒反應
 
