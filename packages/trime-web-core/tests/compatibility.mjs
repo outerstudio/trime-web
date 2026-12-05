@@ -4,6 +4,7 @@ import { createServer } from "vite";
 const server = await createServer({ configFile: false, server: { middlewareMode: true } });
 try {
     const api = await server.ssrLoadModule(new URL("../src/lib/index.ts", import.meta.url).pathname);
+    assert.throws(() => api.parseThemeYaml("style:\n  key_text_size: [20"), { name: "YAMLParseError" });
     const raw = {
         name: "Version compatibility",
         style: { keyboard_height: 250, key_text_size: 19, key_long_text_size: 12 },

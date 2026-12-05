@@ -248,6 +248,7 @@ function resolveNode(node: any, root: any, warnings: ImportWarning[], depth: num
 
 export function parseThemeYaml(data: string): { obj: any; warnings: ImportWarning[] } {
     var doc = YAML.parseDocument(data);
+    if (doc.errors.length) throw doc.errors[0];
     commentsToOrigFields(doc.contents);
     var obj = doc.toJS();
     var warnings: ImportWarning[] = [];
